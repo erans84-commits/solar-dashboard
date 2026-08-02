@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Solar Analytics — ערן</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;700;900&display=swap');
+:root {
+  --sky:#0A1628; --card:#1A3050; --card2:#142440;
+  --sun:#F5A623; --green:#4CAF82; --red:#E05555; --blue:#4A90D9; --purple:#9B59B6;
+  --text:#E8F0FE; --dim:#7A9BBF; --border:rgba(255,255,255,0.07);
+  --r:14px;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Heebo',sans-serif;background:var(--sky);color:var(--text);min-height:100vh;padding-bottom:60px;}
+
+/* NAV TABS */
+.nav{position:sticky;top:0;z-index:100;background:var(--sky);border-bottom:1px solid var(--border);display:flex;overflow-x:auto;scrollbar-width:none;}
+.nav::-webkit-scrollbar{display:none;}
+.nav-tab{flex:1;min-width:80px;padding:14px 8px;font-size:11px;font-weight:600;text-align:center;cursor:pointer;color:var(--dim);border-bottom:2px solid transparent;transition:all .2s;white-space:nowrap;font-family:'Heebo',sans-serif;background:none;border-top:none;border-left:none;border-right:none;}
+.nav-tab.active{color:var(--sun);border-bottom-color:var(--sun);}
+.nav-tab span{display:block;font-size:18px;margin-bottom:2px;}
+
+/* HERO */
+.hero{background:linear-gradient(150deg,#0D1F3C,#1B3A6B);padding:18px 16px 22px;position:relative;overflow:hidden;}
+.hero::after{content:'☀';position:absolute;left:-15px;top:-20px;font-size:130px;opacity:0.05;}
+.hero h1{font-size:18px;font-weight:900;color:var(--sun);margin-bottom:2px;}
+.hero p{font-size:11px;color:var(--dim);}
+
+/* SECTIONS */
+.section{display:none;padding:14px;}
+.section.active{display:block;}
+
+/* CARDS */
+.card{background:var(--card);border-radius:var(--r);padding:14px;margin-bottom:12px;border:1px solid var(--border);}
+.card-title{font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:.8px;margin-bottom:12px;}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;}
+.stat-val{font-size:22px;font-weight:900;letter-spacing:-1px;line-height:1;margin-bottom:3px;}
+.stat-lbl{font-size:10px;color:var(--dim);}
+.g{color:var(--green);} .y{color:var(--sun);} .r{color:var(--red);} .b{color:var(--blue);} .p{color:var(--purple);}
+
+/* FORM ELEMENTS */
+.field{margin-bottom:10px;}
+.field label{font-size:11px;color:var(--dim);display:block;margin-bottom:4px;}
+.field input,.field select{width:100%;background:var(--card2);border:1px solid rgba(255,255,255,.12);border-radius:8px;padding:9px 12px;color:var(--text);font-family:'Heebo',sans-serif;font-size:13px;}
+.field input:focus,.field select:focus{outline:none;border-color:var(--sun);}
+.btn{background:var(--sun);color:var(--sky);border:none;border-radius:8px;padding:10px 18px;font-weight:700;font-family:'Heebo',sans-serif;font-size:13px;cursor:pointer;width:100%;}
+.btn-s{background:var(--green);color:#fff;border:none;border-radius:8px;padding:8px 14px;font-weight:600;font-family:'Heebo',sans-serif;font-size:12px;cursor:pointer;}
+.btn-del{background:rgba(224,85,85,.15);color:var(--red);border:1px solid rgba(224,85,85,.3);border-radius:6px;padding:4px 10px;font-size:11px;cursor:pointer;font-family:'Heebo',sans-serif;}
+
+/* TABLE */
+.tbl{width:100%;border-collapse:collapse;font-size:12px;}
+.tbl th{color:var(--dim);font-weight:500;padding:6px 4px;text-align:right;border-bottom:1px solid var(--border);}
+.tbl td{padding:8px 4px;border-bottom:1px solid rgba(255,255,255,.04);}
+.tbl tr:last-child td{border-bottom:none;}
+
+/* ALERT */
+.alert{border-radius:10px;padding:12px;margin-bottom:8px;font-size:12px;line-height:1.5;}
+.alert.warn{background:rgba(245,166,35,.1);border:1px solid rgba(245,166,35,.25);}
+.alert.good{background:rgba(76,175,130,.1);border:1px solid rgba(76,175,130,.25);}
+.alert.bad{background:rgba(224,85,85,.1);border:1px solid rgba(224,85,85,.25);}
+.alert-title{font-weight:700;margin-bottom:4px;}
+.alert.warn .alert-title{color:var(--sun);}
+.alert.good .alert-title{color:var(--green);}
+.alert.bad .alert-title{color:var(--red);}
+
+/* PROGRESS BAR */
+.prog-wrap{margin-bottom:10px;}
+.prog-label{display:flex;justify-content:space-between;font-size:12px;margin-bottom:5px;}
+.prog-track{height:8px;background:rgba(255,255,255,.07);border-radius:4px;overflow:hidden;}
+.prog-fill{height:100%;border-radius:4px;transition:width .6s ease;}
+
+/* MONTH PICKER */
+.month-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:12px;}
+.mo{padding:8px 4px;border-radius:8px;font-size:11px;text-align:center;cursor:pointer;background:var(--card2);border:1px solid var(--border);color:var(--dim);transition:all .2s;}
+.mo.has-data{border-color:rgba(76,175,130,.3);color:var(--green);}
+.mo.selected{background:var(--sun);color:var(--sky);border-color:var(--sun);font-weight:700;}
+
+/* CHART CANVAS */
+canvas{width:100%!important;}
+
+/* FORECAST PILL */
+.pill{display:inline-block;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600;}
+.pill.up{background:rgba(76,175,130,.15);color:var(--green);}
+.pill.dn{background:rgba(224,85,85,.15);color:var(--red);}
+.pill.eq{background:rgba(74,144,217,.15);color:var(--blue);}
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <h1>☀ Solar Analytics</h1>
+  <p>ניתוח מעמיק — מעבר לאפליקציית SolarEdge</p>
+</div>
+
+<div class="nav">
+  <button class="nav-tab active" onclick="showTab('invoices')"><span>📋</span>חשבוניות</button>
+  <button class="nav-tab" onclick="showTab('forecast')"><span>🔮</span>חיזוי</button>
+  <button class="nav-tab" onclick="showTab('seasonal')"><span>📊</span>עונתי</button>
+  <button class="nav-tab" onclick="showTab('alerts')"><span>🔔</span>התראות</button>
+  <button class="nav-tab" onclick="showTab('roi')"><span>💰</span>החזר</button>
+</div>
+
+<!-- ═══════════════════════════════════════════════════
+     TAB 1 — INVOICE TRACKER
+════════════════════════════════════════════════════ -->
+<div class="section active" id="tab-invoices">
+
+  <div class="card">
+    <div class="card-title">הוסף חשבונית</div>
+    <div class="grid2">
+      <div class="field"><label>מ-תאריך</label><input type="month" id="inv-from"></div>
+      <div class="field"><label>עד-תאריך</label><input type="month" id="inv-to"></div>
+    </div>
+    <div class="grid2">
+      <div class="field"><label>ייצור סה"כ (קוט"ש)</label><input type="number" id="inv-prod" placeholder="4415"></div>
+      <div class="field"><label>מתוכם עצמי (קוט"ש)</label><input type="number" id="inv-self" placeholder="279"></div>
+    </div>
+    <div class="grid2">
+      <div class="field"><label>זיכוי ייצוא (₪, ללא מע"מ)</label><input type="number" id="inv-credit" placeholder="3709.92"></div>
+      <div class="field"><label>חיוב צריכה (₪, כולל מע"מ)</label><input type="number" id="inv-charge" placeholder="411.38"></div>
+    </div>
+    <div class="field"><label>תעריף ייצוא (אג')</label><input type="number" id="inv-rate" placeholder="84.03" step="0.01"></div>
+    <button class="btn" onclick="addInvoice()">+ הוסף חשבונית</button>
+  </div>
+
+  <div class="card" id="inv-summary" style="display:none">
+    <div class="card-title">סיכום כולל</div>
+    <div class="grid3" id="inv-totals"></div>
+  </div>
+
+  <div class="card" id="inv-list-card" style="display:none">
+    <div class="card-title">היסטוריית חשבוניות</div>
+    <table class="tbl">
+      <thead><tr>
+        <th>תקופה</th><th>ייצור</th><th>זיכוי</th><th>תעריף</th><th></th>
+      </tr></thead>
+      <tbody id="inv-list"></tbody>
+    </table>
+  </div>
+
+  <div class="card" id="inv-chart-card" style="display:none">
+    <div class="card-title">זיכוי לאורך זמן (₪)</div>
+    <canvas id="invChart" height="160"></canvas>
+  </div>
+
+</div>
+
+<!-- ═══════════════════════════════════════════════════
+     TAB 2 — FORECAST
+════════════════════════════════════════════════════ -->
+<div class="section" id="tab-forecast">
+
+  <div class="card">
+    <div class="card-title">נתוני תקופה נוכחית</div>
+    <div class="field"><label>ייצור עד היום בתקופה הנוכחית (קוט"ש)</label><input type="number" id="fc-prod-so-far" placeholder="2100"></div>
+    <div class="grid2">
+      <div class="field"><label>ימים שעברו</label><input type="number" id="fc-days-passed" placeholder="15"></div>
+      <div class="field"><label>סה"כ ימים בתקופה</label><input type="number" id="fc-days-total" placeholder="29"></div>
+    </div>
+    <div class="grid2">
+      <div class="field"><label>תעריף ממוצע (אג')</label><input type="number" id="fc-rate" placeholder="78" step="0.1"></div>
+      <div class="field"><label>% ייצוא לרשת</label><input type="number" id="fc-export-pct" placeholder="80"></div>
+    </div>
+    <button class="btn" onclick="calcForecast()">חשב חיזוי</button>
+  </div>
+
+  <div id="fc-results" style="display:none">
+    <div class="card">
+      <div class="card-title">חיזוי לתקופה הנוכחית</div>
+      <div class="grid2" id="fc-grid"></div>
+    </div>
+    <div class="card" id="fc-compare-card">
+      <div class="card-title">השוואה לתקופות קודמות</div>
+      <div id="fc-compare"></div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ═══════════════════════════════════════════════════
+     TAB 3 — SEASONAL
+════════════════════════════════════════════════════ -->
+<div class="section" id="tab-seasonal">
+
+  <div class="card">
+    <div class="card-title">הזן נתוני ייצור חודשי (קוט"ש)</div>
+    <div id="monthly-inputs"></div>
+    <button class="btn" onclick="calcSeasonal()" style="margin-top:8px">נתח עונתיות</button>
+  </div>
+
+  <div id="seasonal-results" style="display:none">
+    <div class="card">
+      <div class="card-title">ייצור לפי עונה</div>
+      <div id="season-bars"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">גרף ייצור שנתי</div>
+      <canvas id="seasonChart" height="170"></canvas>
+    </div>
+    <div class="card">
+      <div class="card-title">תובנות</div>
+      <div id="season-insights"></div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ═══════════════════════════════════════════════════
+     TAB 4 — ALERTS
+════════════════════════════════════════════════════ -->
+<div class="section" id="tab-alerts">
+
+  <div class="card">
+    <div class="card-title">הגדרת בסיס להשוואה</div>
+    <div class="field"><label>ייצור יומי ממוצע צפוי (קוט"ש)</label><input type="number" id="al-daily-avg" placeholder="50" step="1"></div>
+    <div class="field"><label>% סטייה שמפעיל התראה</label>
+      <select id="al-threshold">
+        <option value="20">20% — רגיש</option>
+        <option value="30" selected>30% — מאוזן</option>
+        <option value="40">40% — שמרני</option>
+      </select>
+    </div>
+    <div class="card-title" style="margin-top:12px">הזן ייצור יומי בפועל</div>
+    <div class="grid2">
+      <div class="field"><label>תאריך</label><input type="date" id="al-date"></div>
+      <div class="field"><label>ייצור (קוט"ש)</label><input type="number" id="al-actual" placeholder="45"></div>
+    </div>
+    <button class="btn" onclick="addDayReading()">+ הוסף קריאה</button>
+  </div>
+
+  <div id="alerts-out"></div>
+
+  <div class="card" id="al-history-card" style="display:none">
+    <div class="card-title">היסטוריית קריאות</div>
+    <canvas id="alertChart" height="160"></canvas>
+  </div>
+
+</div>
+
+<!-- ═══════════════════════════════════════════════════
+     TAB 5 — ROI
+════════════════════════════════════════════════════ -->
+<div class="section" id="tab-roi">
+
+  <div class="card" style="border-color:rgba(76,175,130,.25);background:rgba(76,175,130,.05)">
+    <div class="card-title">✅ מערכת מקורית 2014 — סגורה</div>
+    <div class="grid3">
+      <div><div class="stat-val g">₪193,000</div><div class="stat-lbl">הכנסה בפועל</div></div>
+      <div><div class="stat-val y">>₪80,000</div><div class="stat-lbl">עלות מקורית</div></div>
+      <div><div class="stat-val p">₪113,000+</div><div class="stat-lbl">רווח נקי</div></div>
+    </div>
+    <div style="margin-top:10px;font-size:11px;color:var(--dim)">12 שנות פעילה · 2014–אפריל 2026 · המערכת הוחזרה ורוויחה מעל ₪113,000</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">🔋 מערכת חדשה — אפריל 2026</div>
+    <div class="grid2">
+      <div class="field"><label>עלות המערכת החדשה (₪)</label><input type="number" id="roi-cost" value="60000"></div>
+      <div class="field"><label>ייצור שנתי צפוי (קוט"ש)</label><input type="number" id="roi-annual-prod" placeholder="18000"></div>
+    </div>
+    <div class="grid2">
+      <div class="field"><label>תעריף ממוצע (אג')</label><input type="number" id="roi-rate" value="78" step="0.1"></div>
+      <div class="field"><label>הכנסה בפועל מאפריל 2026 (₪)</label><input type="number" id="roi-actual-income" placeholder="0"></div>
+    </div>
+    <button class="btn" onclick="calcROI()">חשב החזר מערכת חדשה</button>
+  </div>
+
+  <div id="roi-results" style="display:none">
+    <div class="card">
+      <div class="card-title">מצב נוכחי — מערכת 2026</div>
+      <div class="grid2" id="roi-grid"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">ציר זמן החזר — מאפריל 2026</div>
+      <canvas id="roiChart" height="180"></canvas>
+    </div>
+    <div class="card">
+      <div class="card-title">תחזית 25 שנה</div>
+      <div id="roi-forecast"></div>
+    </div>
+    <div class="card" style="border-color:rgba(155,89,182,.25);background:rgba(155,89,182,.05)">
+      <div class="card-title">📊 תמונה כוללת — שתי המערכות</div>
+      <div id="roi-combined"></div>
+    </div>
+  </div>
+
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>
+
+// ── CONFIG — עדכן את ה-URL לאחר ה-Deploy ─────────────────────────────────────
+const SCRIPT_URL = localStorage.getItem('solar_script_url') || '';
+
+// ── SYNC STATUS ───────────────────────────────────────────────────────────────
+function showSync(msg, ok) {
+  let bar = document.getElementById('sync-bar');
+  if (!bar) {
+    bar = document.createElement('div');
+    bar.id = 'sync-bar';
+    bar.style.cssText = 'position:fixed;bottom:0;left:0;right:0;padding:8px 14px;font-size:11px;z-index:999;text-align:center;font-family:Heebo,sans-serif;transition:opacity .3s';
+    document.body.appendChild(bar);
+  }
+  bar.style.background = ok ? 'rgba(76,175,130,.9)' : 'rgba(74,144,217,.9)';
+  bar.style.color = '#fff';
+  bar.style.opacity = '1';
+  bar.textContent = msg;
+  setTimeout(() => bar.style.opacity = '0', 3000);
+}
+
+// ── API LAYER — Google / localStorage fallback ─────────────────────────────────
+const API = {
+  async call(action, data) {
+    if (!SCRIPT_URL) return null; // fallback to local
+    try {
+      const r = await fetch(SCRIPT_URL, {
+        method: 'POST',
+        body: JSON.stringify({ action, ...data })
+      });
+      return await r.json();
+    } catch(e) {
+      console.warn('Sync failed, using local:', e.message);
+      return null;
+    }
+  },
+
+  async loadAll() {
+    const remote = await this.call('getAll', {});
+    if (remote && !remote.error) {
+      invoices    = remote.invoices    || [];
+      dayReadings = remote.daily       || [];
+      const seasonal = remote.seasonal || [];
+      if (seasonal.length) {
+        const stored = {};
+        seasonal.forEach(r => stored[r.index] = r.value);
+        S.set('monthly', stored);
+      }
+      S.set('invoices', invoices);
+      S.set('dayReadings', dayReadings);
+      showSync('✓ נתונים סונכרנו מ-Google Sheets', true);
+      return true;
+    }
+    return false;
+  },
+
+  async addInvoice(inv) {
+    const r = await this.call('addInvoice', { data: inv });
+    if (r && r.ok) showSync('✓ חשבונית נשמרה ב-Google Sheets', true);
+  },
+
+  async delInvoice(id) {
+    await this.call('delInvoice', { id });
+  },
+
+  async addReading(reading) {
+    const r = await this.call('addReading', { data: reading });
+    if (r && r.ok) showSync('✓ קריאה נשמרה ב-Google Sheets', true);
+  },
+
+  async saveSeasonal(data) {
+    await this.call('saveSeasonal', { data });
+    showSync('✓ נתונים עונתיים נשמרו', true);
+  }
+};
+
+// ── LOCAL STORAGE FALLBACK ────────────────────────────────────────────────────
+const S = {
+  get: k => { try { return JSON.parse(localStorage.getItem('solar_'+k)||'null'); } catch(e){return null;} },
+  set: (k,v) => localStorage.setItem('solar_'+k, JSON.stringify(v)),
+};
+
+let invoices    = S.get('invoices')    || [];
+let dayReadings = S.get('dayReadings') || [];
+let charts      = {};
+
+function save() {
+  S.set('invoices', invoices);
+  S.set('dayReadings', dayReadings);
+}
+
+// ── SCRIPT URL SETUP ──────────────────────────────────────────────────────────
+function promptScriptUrl() {
+  const url = prompt('הדבק את ה-URL של Google Apps Script שלך:');
+  if (url && url.startsWith('https://')) {
+    localStorage.setItem('solar_script_url', url);
+    location.reload();
+  }
+}
+
+function getConnectionStatus() {
+  return SCRIPT_URL
+    ? `<span style="color:var(--green)">✓ מחובר ל-Google Sheets</span>`
+    : `<span style="color:var(--sun)">⚠ לא מוגדר — <a onclick="promptScriptUrl()" style="color:var(--sun);cursor:pointer;text-decoration:underline">הוסף URL</a></span>`;
+}
+
+// ── NAV ───────────────────────────────────────────────────────────────────────
+function showTab(id) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('tab-'+id).classList.add('active');
+  event.currentTarget.classList.add('active');
+  if (id === 'seasonal') buildMonthlyInputs();
+}
+
+// ── UTILS ────────────────────────────────────────────────────────────────────
+const fmt  = n => '₪' + (+n).toLocaleString('he-IL', {minimumFractionDigits:0, maximumFractionDigits:0});
+const fmtD = n => (+n).toLocaleString('he-IL', {minimumFractionDigits:0, maximumFractionDigits:0});
+function destroyChart(id) { if (charts[id]) { charts[id].destroy(); charts[id]=null; } }
+
+// ── TAB 1: INVOICES ───────────────────────────────────────────────────────────
+function addInvoice() {
+  const from   = document.getElementById('inv-from').value;
+  const to     = document.getElementById('inv-to').value;
+  const prod   = +document.getElementById('inv-prod').value;
+  const self   = +document.getElementById('inv-self').value || 0;
+  const credit = +document.getElementById('inv-credit').value;
+  const charge = +document.getElementById('inv-charge').value;
+  const rate   = +document.getElementById('inv-rate').value || 84.03;
+  if (!from || !prod || !credit) { alert('נא למלא לפחות: תקופה, ייצור, זיכוי'); return; }
+  const inv = { id: Date.now(), from, to, prod, self, credit, charge, rate };
+  invoices.push(inv);
+  invoices.sort((a,b) => a.from.localeCompare(b.from));
+  save();
+  API.addInvoice(inv);
+  renderInvoices();
+}
+
+function deleteInvoice(id) {
+  invoices = invoices.filter(i => i.id !== id);
+  save();
+  API.delInvoice(id);
+  renderInvoices();
+}
+
+function renderInvoices() {
+  if (!invoices.length) return;
+  document.getElementById('inv-summary').style.display = 'block';
+  document.getElementById('inv-list-card').style.display = 'block';
+  document.getElementById('inv-chart-card').style.display = 'block';
+
+  const totalProd   = invoices.reduce((s,i) => s + i.prod, 0);
+  const totalCredit = invoices.reduce((s,i) => s + i.credit, 0);
+  const avgRate     = invoices.reduce((s,i) => s + i.rate, 0) / invoices.length;
+
+  document.getElementById('inv-totals').innerHTML = `
+    <div><div class="stat-val y">${fmtD(totalProd)}</div><div class="stat-lbl">קוט"ש ייצור</div></div>
+    <div><div class="stat-val g">${fmt(totalCredit)}</div><div class="stat-lbl">זיכוי סה"כ</div></div>
+    <div><div class="stat-val b">${avgRate.toFixed(1)} אג'</div><div class="stat-lbl">תעריף ממוצע</div></div>`;
+
+  const tbody = document.getElementById('inv-list');
+  tbody.innerHTML = invoices.map(i => `
+    <tr>
+      <td style="font-size:11px">${i.from}${i.to&&i.to!==i.from?'–'+i.to:''}</td>
+      <td class="y">${fmtD(i.prod)}</td>
+      <td class="g">${fmt(i.credit)}</td>
+      <td class="b">${i.rate} אג'</td>
+      <td><button class="btn-del" onclick="deleteInvoice(${i.id})">✕</button></td>
+    </tr>`).join('');
+
+  // Chart
+  destroyChart('inv');
+  const ctx = document.getElementById('invChart').getContext('2d');
+  charts.inv = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: invoices.map(i => i.from),
+      datasets: [
+        { label:'זיכוי ₪', data: invoices.map(i=>i.credit), backgroundColor:'rgba(76,175,130,.7)', borderRadius:6, yAxisID:'y' },
+        { label:'ייצור קוט"ש', data: invoices.map(i=>i.prod), type:'line', borderColor:'var(--sun)', borderWidth:2, pointRadius:3, tension:.4, yAxisID:'y1' }
+      ]
+    },
+    options: { responsive:true, plugins:{ legend:{ labels:{ color:'#7A9BBF', font:{family:'Heebo',size:10} } } },
+      scales: {
+        x:{ ticks:{color:'#7A9BBF',font:{family:'Heebo',size:10}}, grid:{color:'rgba(255,255,255,.04)'} },
+        y:{ ticks:{color:'#4CAF82',font:{family:'Heebo',size:10}}, grid:{color:'rgba(255,255,255,.06)'}, title:{display:true,text:'₪',color:'#4CAF82'} },
+        y1:{ position:'left', ticks:{color:'#F5A623',font:{family:'Heebo',size:10}}, grid:{display:false}, title:{display:true,text:'קוט"ש',color:'#F5A623'} }
+      }
+    }
+  });
+}
+
+// ── TAB 2: FORECAST ───────────────────────────────────────────────────────────
+function calcForecast() {
+  const soFar     = +document.getElementById('fc-prod-so-far').value;
+  const daysPassed= +document.getElementById('fc-days-passed').value;
+  const daysTotal = +document.getElementById('fc-days-total').value;
+  const rate      = +document.getElementById('fc-rate').value / 100;
+  const exportPct = (+document.getElementById('fc-export-pct').value || 80) / 100;
+  if (!soFar || !daysPassed || !daysTotal) return;
+
+  const dailyAvg    = soFar / daysPassed;
+  const projected   = dailyAvg * daysTotal;
+  const exportedKwh = projected * exportPct;
+  const selfKwh     = projected * (1 - exportPct);
+  const exportIncome= exportedKwh * 0.8403;
+  const selfSaving  = selfKwh * 0.5451;
+  const totalBenefit= exportIncome + selfSaving;
+  const daysLeft    = daysTotal - daysPassed;
+
+  document.getElementById('fc-results').style.display = 'block';
+  document.getElementById('fc-grid').innerHTML = `
+    <div class="card" style="margin:0"><div class="stat-val y">${fmtD(projected)}</div><div class="stat-lbl">ייצור צפוי (קוט"ש)</div></div>
+    <div class="card" style="margin:0"><div class="stat-val g">${fmt(totalBenefit)}</div><div class="stat-lbl">זיכוי צפוי (₪)</div></div>
+    <div class="card" style="margin:0"><div class="stat-val b">${fmtD(dailyAvg.toFixed(1))}</div><div class="stat-lbl">ממוצע יומי (קוט"ש)</div></div>
+    <div class="card" style="margin:0"><div class="stat-val p">${daysLeft}</div><div class="stat-lbl">ימים נותרו</div></div>`;
+
+  // compare to past invoices
+  let compareHTML = '';
+  if (invoices.length) {
+    const avgCredit = invoices.reduce((s,i)=>s+i.credit,0) / invoices.length;
+    const diff = totalBenefit - avgCredit;
+    const pct  = ((diff / avgCredit) * 100).toFixed(0);
+    const pill = diff > 0
+      ? `<span class="pill up">+${pct}% מהממוצע</span>`
+      : `<span class="pill dn">${pct}% מהממוצע</span>`;
+    compareHTML = `<p style="font-size:13px">ממוצע חשבוניות קודמות: <strong class="y">${fmt(avgCredit)}</strong></p>
+      <p style="font-size:13px;margin-top:6px">חיזוי תקופה זו: <strong class="g">${fmt(totalBenefit)}</strong> ${pill}</p>`;
+  } else {
+    compareHTML = '<p style="font-size:12px;color:var(--dim)">הזן חשבוניות בטאב הראשון להשוואה</p>';
+  }
+  document.getElementById('fc-compare').innerHTML = compareHTML;
+}
+
+// ── TAB 3: SEASONAL ───────────────────────────────────────────────────────────
+const MONTHS = ['ינואר','פברואר','מרץ','אפריל','מאי','יוני','יולי','אוגוסט','ספטמבר','אוקטובר','נובמבר','דצמבר'];
+const SEASONS = { 'חורף':[11,0,1], 'אביב':[2,3,4], 'קיץ':[5,6,7], 'סתיו':[8,9,10] };
+const SEASON_COLOR = { 'חורף':'#4A90D9','אביב':'#4CAF82','קיץ':'#F5A623','סתיו':'#E05555' };
+
+function buildMonthlyInputs() {
+  const stored = S.get('monthly') || {};
+  document.getElementById('monthly-inputs').innerHTML =
+    '<div class="grid3">' +
+    MONTHS.map((m,i) => `
+      <div class="field">
+        <label>${m}</label>
+        <input type="number" id="mo-${i}" placeholder="—" value="${stored[i]||''}" style="text-align:center" oninput="saveMonthly()">
+      </div>`).join('') +
+    '</div>';
+}
+
+function saveMonthly() {
+  const d = {};
+  MONTHS.forEach((_,i) => { const v = document.getElementById('mo-'+i)?.value; if(v) d[i]=+v; });
+  S.set('monthly', d);
+}
+
+function calcSeasonal() {
+  const data = {};
+  MONTHS.forEach((_,i) => { const v = +document.getElementById('mo-'+i)?.value; if(v) data[i]=v; });
+  if (Object.keys(data).length < 3) { alert('נא להזין לפחות 3 חודשים'); return; }
+
+  document.getElementById('seasonal-results').style.display = 'block';
+
+  // season totals
+  let barsHTML = '';
+  const maxSeason = Math.max(...Object.values(SEASONS).map(idxs => idxs.reduce((s,i)=>s+(data[i]||0),0)));
+  Object.entries(SEASONS).forEach(([name, idxs]) => {
+    const total = idxs.reduce((s,i) => s+(data[i]||0), 0);
+    const avg   = total / idxs.filter(i=>data[i]).length || 0;
+    const pct   = maxSeason ? (total/maxSeason*100) : 0;
+    barsHTML += `
+      <div class="prog-wrap">
+        <div class="prog-label"><span>${name}</span><span style="color:${SEASON_COLOR[name]}">${fmtD(total)} קוט"ש · ₪${fmtD(total*0.78)}</span></div>
+        <div class="prog-track"><div class="prog-fill" style="width:${pct}%;background:${SEASON_COLOR[name]}"></div></div>
+      </div>`;
+  });
+  document.getElementById('season-bars').innerHTML = barsHTML;
+
+  // chart
+  destroyChart('season');
+  const ctx = document.getElementById('seasonChart').getContext('2d');
+  const vals = MONTHS.map((_,i) => data[i] || null);
+  const colors = MONTHS.map((_,i) => {
+    for(const [name,idxs] of Object.entries(SEASONS)) if(idxs.includes(i)) return SEASON_COLOR[name];
+    return '#fff';
+  });
+  charts.season = new Chart(ctx, {
+    type:'bar',
+    data:{ labels:MONTHS.map(m=>m.slice(0,3)), datasets:[{
+      data: vals, backgroundColor: colors, borderRadius:6
+    }]},
+    options:{ responsive:true, plugins:{ legend:{display:false} },
+      scales:{
+        x:{ticks:{color:'#7A9BBF',font:{family:'Heebo',size:10}},grid:{color:'rgba(255,255,255,.04)'}},
+        y:{ticks:{color:'#7A9BBF',font:{family:'Heebo',size:10}},grid:{color:'rgba(255,255,255,.06)'},title:{display:true,text:'קוט"ש',color:'#7A9BBF'}}
+      }
+    }
+  });
+
+  // insights
+  const sorted = Object.entries(data).sort((a,b)=>b[1]-a[1]);
+  const best = sorted[0], worst = sorted[sorted.length-1];
+  const annual = Object.values(data).reduce((s,v)=>s+v,0);
+  document.getElementById('season-insights').innerHTML = `
+    <div class="alert good"><div class="alert-title">🏆 חודש הייצור הטוב ביותר</div>${MONTHS[best[0]]} — ${fmtD(best[1])} קוט"ש · ${fmt(best[1]*0.78)}</div>
+    <div class="alert warn"><div class="alert-title">📉 חודש הייצור הנמוך ביותר</div>${MONTHS[worst[0]]} — ${fmtD(worst[1])} קוט"ש · ${fmt(worst[1]*0.78)}</div>
+    <div class="alert good"><div class="alert-title">📅 ייצור שנתי מוערך</div>${fmtD(annual)} קוט"ש · ${fmt(annual*0.78)} לשנה</div>`;
+}
+
+// ── TAB 4: ALERTS ─────────────────────────────────────────────────────────────
+function addDayReading() {
+  const date   = document.getElementById('al-date').value;
+  const actual = +document.getElementById('al-actual').value;
+  const avg    = +document.getElementById('al-daily-avg').value;
+  if (!date || !actual || !avg) return;
+  dayReadings = dayReadings.filter(r => r.date !== date);
+  const reading = { date, actual, avg };
+  dayReadings.push(reading);
+  dayReadings.sort((a,b) => a.date.localeCompare(b.date));
+  save();
+  API.addReading(reading);
+  renderAlerts();
+}
+
+function renderAlerts() {
+  if (!dayReadings.length) return;
+  const threshold = +document.getElementById('al-threshold').value / 100;
+  const avg       = +document.getElementById('al-daily-avg').value;
+  let alertsHTML  = '';
+
+  dayReadings.forEach(r => {
+    const diff = (r.actual - r.avg) / r.avg;
+    const pct  = (diff * 100).toFixed(0);
+    if (Math.abs(diff) >= threshold) {
+      const bad = diff < 0;
+      alertsHTML += `
+        <div class="alert ${bad?'bad':'good'}">
+          <div class="alert-title">${bad?'⚠️ ייצור חריג נמוך':'✅ ייצור חריג גבוה'} — ${r.date}</div>
+          ${r.actual} קוט"ש בפועל · צפוי ${r.avg} קוט"ש · ${bad?'':'+'}<strong>${pct}%</strong>
+          ${bad?'<br><small>בדוק: הצללה, לכלוך על פאנלים, תקלת אינוורטר</small>':''}
+        </div>`;
+    }
+  });
+
+  document.getElementById('alerts-out').innerHTML = alertsHTML ||
+    '<div class="alert good"><div class="alert-title">✅ הכל תקין</div>אין חריגות בטווח שהוגדר.</div>';
+
+  document.getElementById('al-history-card').style.display = 'block';
+  destroyChart('alert');
+  const ctx = document.getElementById('alertChart').getContext('2d');
+  const avgLine = dayReadings.map(() => avg);
+  charts.alert = new Chart(ctx, {
+    type:'line',
+    data:{
+      labels: dayReadings.map(r=>r.date.slice(5)),
+      datasets:[
+        { label:'בפועל', data:dayReadings.map(r=>r.actual), borderColor:'#F5A623', backgroundColor:'rgba(245,166,35,.1)', borderWidth:2, pointRadius:4, fill:true, tension:.3 },
+        { label:'צפוי', data:avgLine, borderColor:'rgba(255,255,255,.2)', borderWidth:1, borderDash:[4,4], pointRadius:0 }
+      ]
+    },
+    options:{ responsive:true,
+      plugins:{ legend:{ labels:{ color:'#7A9BBF', font:{family:'Heebo',size:10} } } },
+      scales:{
+        x:{ticks:{color:'#7A9BBF',font:{family:'Heebo',size:10}},grid:{color:'rgba(255,255,255,.04)'}},
+        y:{ticks:{color:'#7A9BBF',font:{family:'Heebo',size:10}},grid:{color:'rgba(255,255,255,.06)'},title:{display:true,text:'קוט"ש',color:'#7A9BBF'}}
+      }
+    }
+  });
+}
+
+// ── TAB 5: ROI ───────────────────────────────────────────────────────────────
+const OLD_COST    = 80000;
+const OLD_INCOME  = 193000;
+const OLD_PROFIT  = OLD_INCOME - OLD_COST;
+const NEW_INSTALL = new Date('2026-04-16');
+
+// נתוני ייצור אמיתיים מאפריל-יולי 2026
+const ACTUAL_MONTHLY = {
+  'אפריל (חצי)': 1820, 'מאי': 4100, 'יוני': 4180, 'יולי': 4030
+};
+const ACTUAL_INCOME_SO_FAR = (1820 + 4100 + 4180 + 4030) * 0.78; // ₪11,021
+
+function calcROI() {
+  const cost       = +document.getElementById('roi-cost').value || 60000;
+  const annualProd = +document.getElementById('roi-annual-prod').value;
+  const rate       = +document.getElementById('roi-rate').value / 100;
+  const actualIncome = +document.getElementById('roi-actual-income').value || 0;
+  if (!annualProd) { alert('נא להזין ייצור שנתי צפוי'); return; }
+
+  const now          = new Date();
+  const monthsNew    = (now.getFullYear() - 2026) * 12 + now.getMonth() - 3; // months since April 2026
+  const yearsNew     = Math.max(0, monthsNew / 12);
+  const annualIncome = annualProd * rate;
+  const projSoFar    = annualIncome * yearsNew;
+  const incomeToDate = actualIncome || projSoFar;
+  const remaining    = Math.max(0, cost - incomeToDate);
+  const paybackYears = cost / annualIncome;
+  const breakevenYear= 2026 + paybackYears;
+  const totalLife25  = annualIncome * 25;
+  const netProfit25  = totalLife25 - cost;
+
+  document.getElementById('roi-results').style.display = 'block';
+
+  // KPI grid
+  document.getElementById('roi-grid').innerHTML = `
+    <div class="card" style="margin:0">
+      <div class="stat-val y">${paybackYears.toFixed(1)} שנה</div>
+      <div class="stat-lbl">זמן החזר צפוי</div>
+    </div>
+    <div class="card" style="margin:0">
+      <div class="stat-val b">${Math.floor(2026 + paybackYears)}</div>
+      <div class="stat-lbl">שנת החזר משוערת</div>
+    </div>
+    <div class="card" style="margin:0">
+      <div class="stat-val g">${fmt(incomeToDate)}</div>
+      <div class="stat-lbl">הכנסה מאפריל 2026</div>
+    </div>
+    <div class="card" style="margin:0">
+      <div class="stat-val ${remaining > 0 ? 'r' : 'g'}">${remaining > 0 ? fmt(remaining) : '✓ הוחזר'}</div>
+      <div class="stat-lbl">נותר להחזר</div>
+    </div>`;
+
+  // Chart — timeline from 2026 to 2051
+  destroyChart('roi');
+  const labels = [], cumData = [], costLine = [];
+  for (let y = 0; y <= 25; y++) {
+    labels.push(2026 + y);
+    cumData.push(Math.round(annualIncome * y));
+    costLine.push(cost);
+  }
+  const ctx = document.getElementById('roiChart').getContext('2d');
+  charts.roi = new Chart(ctx, {
+    type:'line',
+    data:{ labels, datasets:[
+      { label:'הכנסה מצטברת', data:cumData, borderColor:'#4CAF82', backgroundColor:'rgba(76,175,130,.1)', fill:true, borderWidth:2, pointRadius:0, tension:.4 },
+      { label:'עלות ₪'+Math.round(cost/1000)+'K', data:costLine, borderColor:'rgba(224,85,85,.6)', borderWidth:1.5, borderDash:[5,5], pointRadius:0 }
+    ]},
+    options:{ responsive:true,
+      plugins:{ legend:{ labels:{ color:'#7A9BBF', font:{family:'Heebo',size:10} } } },
+      scales:{
+        x:{ticks:{color:'#7A9BBF',font:{family:'Heebo',size:10},maxTicksLimit:8},grid:{color:'rgba(255,255,255,.04)'}},
+        y:{ticks:{color:'#7A9BBF',font:{family:'Heebo',size:10},callback:v=>'₪'+Math.round(v/1000)+'K'},grid:{color:'rgba(255,255,255,.06)'}}
+      }
+    }
+  });
+
+  // Forecast
+  document.getElementById('roi-forecast').innerHTML = `
+    <div class="alert warn">
+      <div class="alert-title">⏳ החזר מלא צפוי ב-${Math.floor(breakevenYear)}</div>
+      הכנסה שנתית: ${fmt(annualIncome)} · עלות: ${fmt(cost)} · ${paybackYears.toFixed(1)} שנות החזר
+    </div>
+    <div class="alert good">
+      <div class="alert-title">💰 רווח נקי צפוי ל-25 שנה (עד 2051)</div>
+      ${fmt(netProfit25)} אחרי החזר עלות ההתקנה · סה"כ הכנסות: ${fmt(totalLife25)}
+    </div>`;
+
+  // Combined picture
+  const totalInvested  = OLD_COST + cost;
+  const totalEarned    = OLD_INCOME + incomeToDate;
+  const totalNetProfit = OLD_PROFIT + netProfit25;
+  document.getElementById('roi-combined').innerHTML = `
+    <div class="grid3" style="margin-bottom:10px">
+      <div><div class="stat-val y">${fmt(totalInvested)}</div><div class="stat-lbl">סה"כ השקעה</div></div>
+      <div><div class="stat-val g">${fmt(totalEarned)}</div><div class="stat-lbl">הכנסה עד היום</div></div>
+      <div><div class="stat-val p">${fmt(totalNetProfit)}</div><div class="stat-lbl">רווח נקי ל-25 שנה</div></div>
+    </div>
+    <div style="font-size:11px;color:var(--dim);line-height:1.6">
+      המערכת המקורית (2014) הניבה רווח של ${fmt(OLD_PROFIT)} על השקעה של ${fmt(OLD_COST)}.<br>
+      המערכת החדשה (2026) צפויה להניב ${fmt(netProfit25)} נוספים על פני 25 שנה.<br>
+      <strong style="color:var(--sun)">סה"כ רווח נקי משתי המערכות: ${fmt(OLD_PROFIT + netProfit25)}</strong>
+    </div>`;
+}
+
+// ── INIT ─────────────────────────────────────────────────────────────────────
+renderInvoices();
+buildMonthlyInputs();
+
+document.getElementById('al-date').value         = new Date().toISOString().slice(0,10);
+document.getElementById('roi-rate').value        = '78';
+document.getElementById('roi-cost').value        = '68280';
+document.getElementById('roi-annual-prod').value = '37150';
+document.getElementById('roi-actual-income').value = '11021';
+document.getElementById('fc-rate').value         = '78';
+document.getElementById('fc-export-pct').value   = '80';
+document.getElementById('al-daily-avg').value    = '121';
+
+// הוסף סטטוס חיבור ל-header
+document.querySelector('.hero p').innerHTML =
+  'ניתוח מעמיק — מעבר לאפליקציית SolarEdge &nbsp;|&nbsp; ' + getConnectionStatus();
+
+// טען מ-Google אם מוגדר
+if (SCRIPT_URL) {
+  showSync('מסנכרן עם Google Sheets...', false);
+  API.loadAll().then(ok => { if (ok) { renderInvoices(); buildMonthlyInputs(); } });
+}
+
+// מלא נתוני עונתיות ממה שיש
+window.addEventListener('load', () => {
+  const seasonal = {3:3640, 4:4100, 5:4180, 6:4030};
+  const stored = S.get('monthly') || {};
+  Object.entries(seasonal).forEach(([i,v]) => { if (!stored[i]) stored[i] = v; });
+  S.set('monthly', stored);
+  buildMonthlyInputs();
+});
+</script>
+</body>
+</html>
